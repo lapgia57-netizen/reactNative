@@ -1,0 +1,63 @@
+name: Build APK (React Native)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    # Pin ubuntu-24.04 vì ubuntu-latest sẽ chuyển sang 26.04 từ giữa tháng 10/2026
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: react-native
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: react-native/package-lock.json
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # RN 0.79 (New Architecture) + quick-crypto/op-sqlite cần NDK 27 & CMake.
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+            ndk;27.1.12297006
+            cmake;3.22.1
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx jest --silent
+
+      - name: Build Debug APK
+        working-directory: react-native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoSoYDuc-debug-apk
+          path: react-native/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
