@@ -1,0 +1,61 @@
+workflows:
+  android-apk:
+    name: Android debug APK
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      java: 17
+      ndk: 27.1.12297006
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+      - name: TypeScript check
+        script: npx tsc --noEmit
+      - name: Run unit tests
+        script: npx jest --runInBand
+      - name: Configure Android SDK
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+      - name: Build APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+
+  ios-ipa:
+    name: iOS signed IPA
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.hosoyduc.app
+      vars:
+        XCODE_WORKSPACE: HoSoYDuc.xcworkspace
+        XCODE_SCHEME: HoSoYDuc
+    scripts:
+      - name: Install JavaScript dependencies
+        script: npm ci
+      - name: TypeScript check
+        script: npx tsc --noEmit
+      - name: Run unit tests
+        script: npx jest --runInBand
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install
+      - name: Apply iOS signing profiles
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/ios/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
