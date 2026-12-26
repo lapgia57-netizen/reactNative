@@ -32,6 +32,16 @@ jobs:
             npm install
           fi
 
+      - name: Install missing nitro-modules
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm add react-native-nitro-modules
+          elif [ -f yarn.lock ]; then
+            yarn add react-native-nitro-modules
+          else
+            npm install react-native-nitro-modules --no-save
+          fi
+
       - name: Generate android folder if missing (Expo)
         run: |
           if [ ! -d android ]; then
@@ -69,6 +79,16 @@ jobs:
             npm ci || npm install
           else
             npm install
+          fi
+
+      - name: Install missing nitro-modules
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm add react-native-nitro-modules
+          elif [ -f yarn.lock ]; then
+            yarn add react-native-nitro-modules
+          else
+            npm install react-native-nitro-modules --no-save
           fi
 
       - name: Generate ios folder if missing (Expo)
